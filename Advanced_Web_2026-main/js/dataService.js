@@ -101,36 +101,68 @@ export const dataService = {
      * @returns {Promise<Loan>} The newly created loan record.
      */
     async saveLoan(loanData) {
-    const loans = await this.getLoans();
+        const loans = await this.getLoans();
 
-    const newLoan = {
-        id: `LN-${Date.now().toString().slice(-4)}`,
-        status: 'active',
-        ...loanData
-    };
+        const newLoan = {
+            id: `LN-${Date.now().toString().slice(-4)}`,
+            status: 'active',
+            ...loanData
+        };
 
-    loans.push(newLoan);
+        loans.push(newLoan);
 
-    localStorage.setItem(
-        STORAGE_KEYS.LOANS,
-        JSON.stringify(loans)
-    );
+        localStorage.setItem(
+            STORAGE_KEYS.LOANS,
+            JSON.stringify(loans)
+        );
 
-    const equipment = await this.getEquipment();
+        const equipment = await this.getEquipment();
 
-    const item = equipment.find(
-        e => e.id === loanData.equipmentId
-    );
+        const item = equipment.find(
+            e => e.id === loanData.equipmentId
+        );
 
-    if (item) {
-        item.status = 'loaned';
+        if (item) {
+            item.status = 'loaned';
+
+            localStorage.setItem(
+                STORAGE_KEYS.EQUIPMENT,
+                JSON.stringify(equipment)
+            );
+        }
+
+        return newLoan;
+    },
+
+    async returnLoan(loanId) {
+        const loans = await this.getLoans();
+        const equipment = await this.getEquipment();
+
+        const loan = loans.find(l => l.id === loanId);
+
+        if (!loan || loan.status !== 'active') {
+            throw new Error('Loan not found or already returned.');
+        }
+
+        const item = equipment.find(e => e.id === loan.equipmentId);
+
+        if (!item) {
+            throw new Error('Equipment not found');
+        }
+
+        loan.status = 'returned';
+        item.status = 'available';
+
+        localStorage.setItem(
+            STORAGE_KEYS.LOANS,
+            JSON.stringify(loans)
+        );
 
         localStorage.setItem(
             STORAGE_KEYS.EQUIPMENT,
             JSON.stringify(equipment)
         );
-    }
 
-    return newLoan;
-}
+        return loan;
+    }
 };

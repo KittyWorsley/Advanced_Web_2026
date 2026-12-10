@@ -20,7 +20,10 @@ function start() {
     populateCategories();
 
     document.getElementById('equipment-dropdown')
-    .addEventListener('change', renderEquipmentList);
+        .addEventListener('change', renderEquipmentList);
+
+    document.getElementById("active-loans-list")
+        .addEventListener("click", returnEquipment);
     document.getElementById('equipment-list')
         .addEventListener('click', openCheckoutModal);
 
@@ -119,6 +122,12 @@ async function renderActiveLoans() {
         dueDate.textContent = `Due Date: ${loan.dueDate}`;
 
         card.append(heading, borrower, dueDate);
+        const returnButton = document.createElement('button');
+        returnButton.type = 'button';
+        returnButton.className = 'btn return-button';
+        returnButton.dataset.loanId = loan.id;
+        returnButton.textContent = 'Return';
+        card.appendChild(returnButton);
 
         container.appendChild(card);
     });
@@ -202,4 +211,19 @@ async function populateCategories() {
     });
 }
 
+async function returnEquipment(event) {
+    const button = event.target.closest('.return-button');
 
+    if (!button) return;
+
+    const loanId = button.dataset.loanId;
+
+    try {
+        await dataService.returnLoan(loanId);
+        await renderEquipmentList();
+        await renderActiveLoans();
+    } catch (err) {
+        console.error('Return failed:', err);
+       
+    }
+}

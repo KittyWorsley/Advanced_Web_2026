@@ -1,5 +1,5 @@
 async function name(params) {
-    
+
 }
 /**
  * Application entry point for rendering equipment and loan data.
@@ -18,7 +18,10 @@ window.addEventListener("DOMContentLoaded", start);
 function start() {
     renderEquipmentList();
     renderActiveLoans();
+    populateCategories();
 
+    document.getElementById('equipment-dropdown')
+    addEventListener('change', renderEquipmentList);
     document.getElementById('equipment-list')
         .addEventListener('click', openCheckoutModal);
 
@@ -41,17 +44,13 @@ function start() {
 async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
     const items = await dataService.getEquipment();
-    const equipmentDropdown = document.getElementById('equipment-dropdown');
-    equipmentDropdown.replaceChildren();
+    const selectedCategory = document.getElementById('equipment-dropdown').value;
 
-    items.forEach(item => {
-        const option = document.createElement('option');
-        option.value = item.id;
-        option.textContent = `${item.name} (${item.status})`;
-        equipmentDropdown.appendChild(option);
-    });
+    const filteredItems = selectedCategory && selectedCategory !== 'ALL'
+        ? items.filter(item => item.category === selectedCategory)
+        : items;
 
-    container.innerHTML = items.map(item => `
+    container.innerHTML = filteredItems.map(item => `
         <li class="equipment-card status-${item.status}">
             <h3>${item.name}</h3>
             <span class="badge">${item.category}</span>
@@ -153,3 +152,25 @@ async function submitCheckout(event) {
         console.error('Checkout failed:', err);
     }
 }
+async function populateCategories() {
+    const equipment = await dataService.getEquipment();
+    const dropdown = document.getElementById("equipment-dropdown");
+
+    const catergories = [...new Set(equipment.map(item => item.category))];
+
+    dropdown.replaceChildren();
+
+    const allOption = document.createElement("option");
+    allOption.value = "ALL";
+    allOption.textContent = "All";
+    dropdown.appendChild(allOption);
+
+    catergories.forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        dropdown.appendChild(option);
+    });
+}
+
+   

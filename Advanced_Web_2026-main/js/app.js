@@ -1,6 +1,5 @@
-async function name(params) {
 
-}
+
 /**
  * Application entry point for rendering equipment and loan data.
  * @module app
@@ -21,7 +20,7 @@ function start() {
     populateCategories();
 
     document.getElementById('equipment-dropdown')
-    addEventListener('change', renderEquipmentList);
+    .addEventListener('change', renderEquipmentList);
     document.getElementById('equipment-list')
         .addEventListener('click', openCheckoutModal);
 
@@ -50,23 +49,38 @@ async function renderEquipmentList() {
         ? items.filter(item => item.category === selectedCategory)
         : items;
 
-    container.innerHTML = filteredItems.map(item => `
-        <li class="equipment-card status-${item.status}">
-            <h3>${item.name}</h3>
-            <span class="badge">${item.category}</span>
-            <p>Status: <strong>${item.status}</strong></p>
+    container.replaceChildren();
 
-            ${item.status === 'available' ? `
-                <button type="button"
-                    class="btn checkout-button"
-                    data-equipment-id="${item.id}">
-                    Checkout
-                </button>
-            ` : ''}
-        </li>
-    `).join('');
+    filteredItems.forEach(item => {
+        const card = document.createElement('li');
+        card.className = 'equipment-card';
+        if (["available", "loaned"].includes(item.status)) {
+            card.classList.add(item.status);
+        }
+
+        const heading = document.createElement('h3');
+        heading.textContent = item.name;
+
+        const category = document.createElement('p');
+        category.textContent = `Category: ${item.category}`;
+
+        const status = document.createElement('p');
+        status.textContent = `Status: ${item.status}`;
+
+        card.append(heading, category, status);
+
+        if (item.status === 'available') {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn checkout-button';
+            button.dataset.equipmentId = item.id;
+            button.textContent = 'Checkout';
+            card.appendChild(button);
+        }
+
+        container.appendChild(card);
+    });
 }
-
 
 /**
  * Render the list of active loans into the page.
@@ -79,22 +93,36 @@ async function renderActiveLoans() {
 
     const activeLoans = loans.filter(loan => loan.status === 'active');
 
+    container.replaceChildren();
 
     if (activeLoans.length === 0) {
-        container.innerHTML = '<p>No active loans.</p>';
+        const message = document.createElement('p');
+        message.textContent = 'No active loans.';
+        container.appendChild(message);
         return;
     }
 
-    container.innerHTML = activeLoans.map(loan => {
+    activeLoans.forEach(loan => {
         const item = equipment.find(e => e.id === loan.equipmentId);
-        return `
-    <div class="loan-card" data-loan-id="${loan.id}">
-        <h4>${item ? item.name : 'Unknown Equipment'}</h4>
-        <p><strong>Borrower:</strong> ${loan.borrowerName} (${loan.borrowerEmail})</p>
-        <p><strong>Due Date:</strong> ${loan.dueDate}</p>
-    </div>
-    `;
-    }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'loan-card';
+        card.dataset.loanId = loan.id;
+
+        const heading = document.createElement('h4');
+        heading.textContent = item ? item.name : 'Unknown Equipment';
+
+        const borrower = document.createElement('p');
+        borrower.textContent = `Borrower: ${loan.borrowerName} (${loan.borrowerEmail})`;
+
+        const dueDate = document.createElement('p');
+        dueDate.textContent = `Due Date: ${loan.dueDate}`;
+
+        card.append(heading, borrower, dueDate);
+
+        container.appendChild(card);
+    });
+
 }
 
 async function openCheckoutModal(event) {
@@ -110,6 +138,7 @@ async function openCheckoutModal(event) {
 
     document.getElementById('checkout-form').reset();
     document.getElementById('equipment-id').value = item.id;
+
     document.getElementById('checkout-equipment-name').textContent =
         `Equipment: ${item.name}`;
 
@@ -173,4 +202,4 @@ async function populateCategories() {
     });
 }
 
-   
+

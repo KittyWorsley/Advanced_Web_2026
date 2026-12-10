@@ -9,11 +9,6 @@ import { dataService } from './dataService.js';
 
 window.addEventListener("DOMContentLoaded", start);
 
-/**
- * Render the equipment and loans.
- */
-
-
 function start() {
     renderEquipmentList();
     renderActiveLoans();
@@ -22,10 +17,19 @@ function start() {
     document.getElementById('equipment-dropdown')
         .addEventListener('change', renderEquipmentList);
 
-    document.getElementById("active-loans-list")
-        .addEventListener("click", returnEquipment);
+    let searchTimeout;
+
+    document.getElementById('equipment-search')
+        .addEventListener('input', () => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(renderEquipmentList, 300);
+        });
+
     document.getElementById('equipment-list')
         .addEventListener('click', openCheckoutModal);
+
+    document.getElementById('active-loans-list')
+        .addEventListener('click', returnEquipment);
 
     document.getElementById('checkout-form')
         .addEventListener('submit', submitCheckout);
@@ -35,25 +39,33 @@ function start() {
             document.getElementById('checkout-modal').close();
         });
 }
-
-
-
-/**
- * Render the equipment list into the page.
- * This loads all equipment items from localStorage via dataService,
- * then creates HTML cards for each item.
- */
 async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
     const items = await dataService.getEquipment();
     const selectedCategory = document.getElementById('equipment-dropdown').value;
 
-    const filteredItems = selectedCategory && selectedCategory !== 'ALL'
-        ? items.filter(item => item.category === selectedCategory)
-        : items;
+    const searchTerm = document.getElementById('equipment-search')
+        .value.trim().toLowerCase();
+
+    const filteredItems = items.filter(item => {
+        const matchesCategory = !selectedCategory
+            || selectedCategory.toUpperCase() === 'ALL'
+            || item.category === selectedCategory;
+
+        const matchesSearch =
+            item.name.toLowerCase().includes(searchTerm)
+            || item.id.toLowerCase().includes(searchTerm);
+
+        return matchesCategory && matchesSearch;
+    });
 
     container.replaceChildren();
-
+    if (filteredItems.length === 0) {
+        const message = document.createElement('p');
+        message.textContent = 'No equipment found.';
+        container.appendChild(message);
+        return;
+    }
     filteredItems.forEach(item => {
         const card = document.createElement('li');
         card.className = 'equipment-card';
@@ -84,11 +96,6 @@ async function renderEquipmentList() {
         container.appendChild(card);
     });
 }
-
-/**
- * Render the list of active loans into the page.
- * It also looks up the equipment name for each loan.
- */
 async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
     const loans = await dataService.getLoans();
@@ -112,7 +119,7 @@ async function renderActiveLoans() {
         const card = document.createElement('div');
         card.className = 'loan-card';
         card.dataset.loanId = loan.id;
-        if(isOverdue(loan.dueDate)) {
+        if (isOverdue(loan.dueDate)) {
             card.classList.add('overdue');
         }
 

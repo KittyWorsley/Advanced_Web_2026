@@ -95,6 +95,7 @@ async function renderActiveLoans() {
     const equipment = await dataService.getEquipment();
 
     const activeLoans = loans.filter(loan => loan.status === 'active');
+    const overdueLoans = activeLoans.filter(loan => isOverdue(loan.dueDate));
 
     container.replaceChildren();
 
@@ -111,6 +112,9 @@ async function renderActiveLoans() {
         const card = document.createElement('div');
         card.className = 'loan-card';
         card.dataset.loanId = loan.id;
+        if(isOverdue(loan.dueDate)) {
+            card.classList.add('overdue');
+        }
 
         const heading = document.createElement('h4');
         heading.textContent = item ? item.name : 'Unknown Equipment';
@@ -224,6 +228,15 @@ async function returnEquipment(event) {
         await renderActiveLoans();
     } catch (err) {
         console.error('Return failed:', err);
-       
+
     }
+}
+
+function isOverdue(dueDate) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const due = new Date(dueDate + 'T23:59:59');
+
+    return today > due;
 }
